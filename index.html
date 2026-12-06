@@ -1,0 +1,737 @@
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Rhythm Monitor – Free ACLS Simulator</title><meta name="description" content="Free ECG, pleth, arterial and EtCO₂ monitor simulator for ACLS and ICU training. Nine rhythms, interventions, and a name-that-rhythm quiz."><meta property="og:type" content="website"><meta property="og:site_name" content="Rhythm Monitor"><meta property="og:title" content="Rhythm Monitor – Free ACLS Simulator"><meta property="og:description" content="Live ECG, SpO₂, arterial and EtCO₂ traces. Pick a rhythm, treat it, and test yourself."><meta property="og:url" content="https://tedx696.github.io/ACLS-Simulator/"><meta property="og:image" content="https://tedx696.github.io/ACLS-Simulator/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Rhythm Monitor showing live ECG, pleth, arterial and CO2 waveforms"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Rhythm Monitor – Free ACLS Simulator"><meta name="twitter:description" content="Live ECG, SpO₂, arterial and EtCO₂ traces. Pick a rhythm, treat it, and test yourself."><meta name="twitter:image" content="https://tedx696.github.io/ACLS-Simulator/preview.png"><meta name="theme-color" content="#EDF0F3"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Rhythm Monitor"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: working console. Left column = patient monitor, status strip, event log. Right column = action panels (assess, support, defib/pacer, drugs). Debrief opens underneath. Light page; the monitor is a dark instrument screen. */
+:root{
+  --bg:#EDF0F3; --surface:#FFFFFF; --soft:#F4F6F8; --ink:#16212C; --muted:#5B6877; --line:#D3DAE2;
+  --accent:#0B5CAD; --accent-soft:#E4EFFA; --danger:#C0262D; --danger-soft:#FCEBEC; --warn:#9A5A08; --warn-soft:#FFF4E0; --ok:#1C7A4B; --ok-soft:#E6F4EC;
+  --scr:#05090C; --scr-line:#14232B; --ecg:#3DFF8C; --pleth:#4FD1FF; --art:#FF5A5F; --co2:#FFD84A;
+  --display:'Barlow Condensed','Arial Narrow',sans-serif; --body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--body);padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+.app{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:.01em;text-wrap:balance}
+h1{font-size:30px;line-height:1}
+h2{font-size:20px;font-weight:600}
+h3{font-size:16px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+p{margin:0}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.brand p{color:var(--muted);font-size:13px;margin-top:3px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.clock{display:flex;align-items:baseline;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 10px}
+.clock .lbl{font:500 11px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.clock b{font:600 24px/1 var(--display);font-variant-numeric:tabular-nums}
+.sel{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+select,input[type=number]{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.btn{font:500 13px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 11px;cursor:pointer;text-align:left;line-height:1.25}
+.btn:hover:not(:disabled){background:var(--soft);border-color:#B7C1CC}
+.btn:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover:not(:disabled){background:#094A8C}
+.btn.dng{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.dng:hover:not(:disabled){background:#A31F25}
+.btn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.btn .d{display:block;font:400 11px var(--mono);color:var(--muted);margin-top:2px}
+.btn.pri .d,.btn.dng .d{color:#E9F1FA}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+
+.brief{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+.brief p+p{margin-top:8px}
+.brief .stem{font-size:14px;max-width:72ch}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;align-content:start}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;font-family:var(--mono);font-size:12.5px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:14px;align-items:start}
+.left,.right{display:flex;flex-direction:column;gap:14px;min-width:0}
+
+.monitor{position:relative;background:var(--scr);color:#C8E3D6;border-radius:12px;padding:10px 12px 12px;overflow:hidden}
+.mhead{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:center;font:500 12px var(--mono);color:#8FA8A0;padding-bottom:8px}
+.rhl{color:#CFE;letter-spacing:.06em}
+.alarm{font-weight:600;letter-spacing:.06em;min-width:120px;text-align:right}
+.alarm.on{color:#fff;background:var(--danger);padding:2px 8px;border-radius:3px;animation:blink 1s steps(2) infinite}
+.alarm.amber{background:#C98200}
+@keyframes blink{50%{opacity:.35}}
+.mbody{display:grid;grid-template-columns:minmax(0,1fr) 148px;gap:12px}
+.lanes{min-width:0}
+.lane{position:relative;border-top:1px solid var(--scr-line)}
+.lane canvas{display:block;width:100%;height:100%;background-image:linear-gradient(var(--scr-line) 1px,transparent 1px),linear-gradient(90deg,var(--scr-line) 1px,transparent 1px);background-size:100% 25%,52px 100%}
+.lane span{position:absolute;left:6px;top:3px;font:500 10.5px var(--mono);letter-spacing:.06em;pointer-events:none}
+.nums{display:grid;grid-template-rows:repeat(4,1fr);gap:0;min-width:0}
+.num{border-top:1px solid var(--scr-line);padding:6px 4px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.nl{font:500 10.5px var(--mono);letter-spacing:.06em}
+.num b{font:600 52px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.num i{font:500 12px var(--mono);font-style:normal;color:#8FA8A0}
+.hr{color:var(--ecg)} .spo{color:var(--pleth)} .art{color:var(--art)} .co2{color:var(--co2)}
+.art b{font-size:40px}
+.shockinfo{position:absolute;right:170px;bottom:14px;font:600 12px var(--mono);color:#fff;background:rgba(255,255,255,.12);padding:3px 8px;border-radius:4px}
+.shockinfo:empty{display:none}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .6s}
+.flash.on{opacity:.92;transition:none}
+
+.status{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:10px}
+.status .cell{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.status .k{font:500 10.5px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.status .v{font:600 20px/1.15 var(--display);font-variant-numeric:tabular-nums;margin-top:2px}
+.status .v.sm{font:500 13.5px/1.3 var(--body)}
+.v.warn{color:var(--warn)} .v.bad{color:var(--danger)} .v.good{color:var(--ok)}
+.msg{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0;padding:10px 12px;font-size:14px;min-height:52px}
+.msg.resp{border-color:var(--ok);background:var(--ok-soft)}
+.msg.err{border-color:var(--danger);background:var(--danger-soft)}
+.msg.sys{border-color:var(--ink);background:var(--soft)}
+.msg small{display:block;font:500 10.5px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+
+.log h3{margin-bottom:8px}
+.log ol{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:3px}
+.log li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;padding:4px 8px;border-left:3px solid var(--line);font-size:13px;background:var(--soft)}
+.log li time{font:500 12px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.log li.act{border-color:var(--accent)} .log li.resp{border-color:var(--ok)} .log li.sys{border-color:var(--ink);font-weight:600} .log li.err{border-color:var(--danger);background:var(--danger-soft)}
+
+.panel{display:flex;flex-direction:column;gap:10px}
+.panel h3{display:flex;justify-content:space-between;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.row .btn{flex:1 1 130px}
+.sub{font:500 10.5px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.drugs{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:6px}
+.step{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.step .nm{flex:1 1 130px;font-weight:500;font-size:13px}
+.step .nm small{display:block;color:var(--muted);font:400 11px var(--mono)}
+.step button{width:30px;height:30px;padding:0;text-align:center;font-size:16px}
+.step output{min-width:44px;text-align:center;font:600 20px var(--display);font-variant-numeric:tabular-nums}
+.defib{background:#1B2530;color:#E6EDF3;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.defib .scr{display:flex;justify-content:space-between;align-items:baseline;font:600 13px var(--mono)}
+.defib .scr b{font:600 34px/1 var(--display);color:#FFD84A}
+.defib .scr em{font-style:normal;color:#9FB1C0}
+.defib .btn{border-color:#3A4958;background:#26323F;color:#E6EDF3}
+.defib .btn:hover:not(:disabled){background:#314050}
+.defib .btn.dng{background:var(--danger);border-color:var(--danger)}
+.defib label{font-size:12px;color:#9FB1C0;display:flex;align-items:center;gap:6px}
+.defib select{background:#26323F;color:#E6EDF3;border-color:#3A4958}
+.defib.ready .btn.dng{animation:pulse .7s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 0 4px rgba(192,38,45,.35)}}
+.pacer{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pacer .step{flex-direction:row}
+details.instr summary{cursor:pointer;font:600 16px var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+details.instr .in{display:flex;flex-direction:column;gap:8px;margin-top:10px;font-size:13px}
+details.instr label{display:flex;gap:8px;align-items:center}
+
+#debrief{display:flex;flex-direction:column;gap:16px}
+.sumbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.sumbar div{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px}
+.sumbar b{display:block;font:600 30px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.sumbar span{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table.tbl{border-collapse:collapse;width:100%;font-size:13px;min-width:560px}
+.tbl th{background:var(--soft);text-align:left;font:600 11px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.n{font-family:var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font:600 11px var(--mono);padding:2px 7px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.mid{background:var(--warn-soft);color:var(--warn)} .pill.no{background:var(--danger-soft);color:var(--danger)} .pill.na{background:var(--soft);color:var(--muted)}
+.tip{display:block;margin-top:4px;color:var(--warn);font-size:12px}
+.tip b{font-weight:600}
+.phrow td{background:var(--ink);color:#fff;font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;padding:5px 10px}
+
+@media (max-width:980px){
+  .grid,.brief{grid-template-columns:minmax(0,1fr)}
+  .status{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .status .cell:first-child{grid-column:1/-1}
+}
+@media (max-width:640px){
+  .mbody{grid-template-columns:minmax(0,1fr)}
+  .nums{grid-template-rows:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .num{border-top:0;border-left:1px solid var(--scr-line);padding:4px 6px}
+  .num b{font-size:34px} .art b{font-size:24px}
+  .shockinfo{right:12px;bottom:92px}
+  h1{font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){.alarm.on,.defib.ready .btn.dng{animation:none}}
+</style>
+<style>
+/* Rhythm Monitor extras: scenario picker, info table, intervention buttons, sliders */
+.scgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.sc{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-left:5px solid var(--tag,var(--line));background:var(--surface);border-radius:8px;padding:9px 11px;cursor:pointer;text-align:left;font:inherit;color:var(--ink)}
+.sc b{font:600 18px/1.1 var(--display)}
+.sc span{font:400 11.5px var(--mono);color:var(--muted)}
+.sc:hover{background:var(--soft)}
+.sc[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);border-left-color:var(--tag)}
+.sc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.t-ok{--tag:var(--ok)} .t-warn{--tag:#C98200} .t-bad{--tag:var(--danger)}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+.slr{display:grid;grid-template-columns:84px minmax(0,1fr) 54px;gap:8px;align-items:center;font-size:13px}
+.slr output{font:600 13px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.slr input:disabled{opacity:.4}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.num b.lim{animation:blink 1s steps(2) infinite}
+.infohead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;margin-bottom:10px}
+.infohead h2{font-size:24px}
+.tbl.kvt td:first-child{width:120px;font:600 11px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.tbl.kvt{min-width:0}
+.hint{color:var(--muted);font-size:12.5px}
+.qrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.qrow select{flex:1 1 200px;min-width:0}
+.sw{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.scoreb{font:600 22px var(--display);font-variant-numeric:tabular-nums}
+@media (max-width:980px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+/* Layout v2: one column. Monitor, interventions, description, then examiner controls (scenario, fine-tune, quiz). Touch-sized targets. */
+:root{--resp:#D9E2EC}
+.app{max-width:920px}
+.num.rsp{color:var(--resp)}
+.nums{grid-template-rows:none;grid-auto-rows:1fr}
+button,select,summary,input[type=range]{touch-action:manipulation}
+.btn{min-height:44px}
+.row .btn{flex:1 1 150px}
+.defib select{min-height:40px}
+input[type=range]{height:30px}
+.cprbtn{width:100%;text-align:center;font:600 20px var(--display);letter-spacing:.06em;text-transform:uppercase;padding:12px}
+.cprbtn .d{font-size:11px;letter-spacing:0;text-transform:none}
+.opts{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+.opts .sw{min-height:32px;font-size:13px}
+.opts input{width:18px;height:18px}
+.scgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.sc{min-height:56px}
+.foot{text-align:center;font:400 12px var(--mono);color:var(--muted);padding:6px 0 2px}
+@media (max-width:640px){
+  .top h1{font-size:24px}
+  .nums{display:flex}
+  .num{flex:1 1 0;padding:4px 6px}
+  .num.art{flex:1.9 1 0}
+  .num b{font-size:30px}
+  .num.art b{font-size:24px}
+  .num i{font-size:10px}
+  select,input[type=number]{font-size:16px}
+  .scgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1>Rhythm Monitor</h1>
+    </div>
+    <div class="tools">
+      <button class="btn" id="btnSound" aria-pressed="false">Sound off</button>
+    </div>
+  </header>
+
+  <div class="monitor" id="monitor">
+    <div class="mhead"><span>BED 1 · 68 M · 74 kg</span><span id="rhLabel" class="rhl"></span><span id="alarm" class="alarm"></span></div>
+    <div class="mbody">
+      <div class="lanes">
+        <div class="lane" style="height:118px"><canvas id="c0"></canvas><span style="color:var(--ecg)">II · 25 mm/s</span></div>
+        <div class="lane" style="height:66px"><canvas id="c1"></canvas><span style="color:var(--pleth)">PLETH</span></div>
+        <div class="lane" style="height:92px"><canvas id="c2"></canvas><span style="color:var(--art)">ART · 0–170 mmHg</span></div>
+        <div class="lane" style="height:52px"><canvas id="c3"></canvas><span style="color:var(--resp)">RESP</span></div>
+        <div class="lane" id="laneCO2" style="height:66px" hidden><canvas id="c4"></canvas><span style="color:var(--co2)">CO₂ · 0–60 mmHg</span></div>
+      </div>
+      <div class="nums">
+        <div class="num hr" id="bHR"><span class="nl">HR</span><b id="nHR">--</b></div>
+        <div class="num art" id="bART"><span class="nl">ART</span><b id="nART">--/--</b><i id="nMAP">MAP --</i></div>
+        <div class="num spo" id="bSPO"><span class="nl">SpO₂</span><b id="nSPO">--</b></div>
+        <div class="num rsp" id="bRR"><span class="nl">RR</span><b id="nRR">--</b></div>
+        <div class="num co2" id="bCO2" hidden><span class="nl">EtCO₂</span><b id="nCO2">--</b></div>
+      </div>
+    </div>
+    <div class="shockinfo" id="shockInfo"></div>
+    <div class="flash" id="flash"></div>
+  </div>
+
+  <section class="card panel" id="act"><h3>Interventions</h3></section>
+
+  <section class="card" id="info" aria-live="polite"></section>
+
+  <div class="msg sys" id="msg" role="status" aria-live="polite"><small>Examiner feedback</small><span id="msgText">Feedback on each intervention appears here. Choose a scenario below.</span></div>
+
+  <section class="card panel" id="exam"><h3>Scenario</h3><div class="scgrid" id="scGrid"></div></section>
+
+  <details class="card instr"><summary>Fine-tune vitals</summary><div class="in" id="tune"></div></details>
+
+  <section class="card panel" id="quiz"><h3>Name that rhythm</h3></section>
+
+  <footer class="foot">Made by Dr Adarsh KP</footer>
+</div>
+<script>
+(function(){
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const g=(x,w)=>Math.exp(-(x*x)/(2*w*w));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const TAU=Math.PI*2;
+const wall=()=>performance.now()/1000;
+
+/* ---------- scenarios ---------- */
+const SC={
+ nsr:{name:'Normal sinus rhythm',short:'Rate 60–100',tag:'ok',kind:'sinus',mech:true,hr:75,sys:120,dia:78,spo2:98,rr:14,etco2:38,
+  info:[['ECG','Regular. A P wave before every QRS, PR 0.12–0.20 s, narrow QRS, rate 60–100/min.'],['Perfusion','Pulse present, BP and SpO₂ normal.'],['Action','None. This is the rhythm you are trying to restore.'],['Examiner tip','Describe any rhythm in a fixed order: rate, regularity, P waves, PR interval, QRS width.']]},
+ brady:{name:'Sinus bradycardia',short:'Rate under 50',tag:'warn',kind:'sinus',mech:true,hr:38,sys:84,dia:48,spo2:93,rr:16,etco2:32,
+  info:[['ECG','Regular narrow QRS at about 38/min, a P wave before each QRS.'],['Perfusion','Pulse slow. Hypotension, confusion, chest pain or shock makes it unstable.'],['Action','Stable: observe and find the cause. Unstable: atropine 1 mg IV every 3–5 min (max 3 mg); if it fails, pacing or dopamine 5–20 mcg/kg/min or epinephrine 2–10 mcg/min.'],['Examiner tip','Look for causes: beta-blockers, inferior MI, raised ICP, hypothyroidism, hypothermia. Atropine fails in infranodal (wide-QRS) block.']]},
+ svt:{name:'Supraventricular tachycardia',short:'Narrow, regular, 185',tag:'warn',kind:'svt',mech:true,hr:185,sys:96,dia:62,spo2:96,rr:20,etco2:34,
+  info:[['ECG','Regular narrow-complex tachycardia at 150–250/min. P waves absent or buried, abrupt onset.'],['Perfusion','Usually a pulse. Low BP, chest pain or altered mentation means unstable.'],['Action','Stable: vagal manoeuvre, then adenosine 6 mg rapid IV push with 20 mL flush, then 12 mg if needed. Unstable: synchronised cardioversion 50–100 J, sedate if awake.'],['Examiner tip','Use a large proximal vein for adenosine and warn about the brief asystole and chest tightness. Avoid in pre-excited AF.']]},
+ af:{name:'Atrial fibrillation',short:'Irregularly irregular',tag:'warn',kind:'af',mech:true,hr:130,sys:108,dia:70,spo2:95,rr:20,etco2:35,
+  info:[['ECG','Irregularly irregular narrow QRS, no P waves, fibrillatory baseline.'],['Perfusion','Pulse irregular with varying volume (pulse deficit).'],['Action','Stable: rate control (diltiazem 15–20 mg IV or a beta-blocker) and anticoagulation decision. Unstable: synchronised cardioversion 120–200 J biphasic.'],['Examiner tip','Onset over 48 h or unknown: risk of thrombus, so anticoagulate or exclude clot first unless the patient is unstable.']]},
+ vt:{name:'Ventricular tachycardia with pulse',short:'Wide, regular, 170',tag:'bad',kind:'vt',mech:true,hr:170,sys:82,dia:50,spo2:93,rr:22,etco2:30,
+  info:[['ECG','Regular wide-complex tachycardia at about 170/min, monomorphic.'],['Perfusion','Pulse present but BP low. Unstable if hypotensive, ischaemic pain, heart failure or reduced consciousness.'],['Action','Unstable: synchronised cardioversion 100 J. Stable: amiodarone 150 mg IV over 10 min, 12-lead ECG and expert help.'],['Examiner tip','Treat a regular wide-complex tachycardia as VT until proven otherwise. Check the pulse every time: it can deteriorate to pulseless VT.']]},
+ pvt:{name:'Pulseless VT',short:'Wide, regular, no pulse',tag:'bad',kind:'vt',mech:false,hr:180,sys:0,dia:0,spo2:0,rr:0,etco2:0,
+  info:[['ECG','The same wide regular tachycardia as VT. The ECG cannot tell them apart.'],['Perfusion','No pulse, arterial line flat, patient unresponsive.'],['Action','Shockable. Start CPR, defibrillate 120–200 J biphasic (not synchronised), epinephrine 1 mg after the 2nd shock, amiodarone 300 mg after the 3rd.'],['Examiner tip','The pulse decides the algorithm. Never cardiovert (sync) a pulseless patient.']]},
+ vf:{name:'Ventricular fibrillation',short:'Chaotic, no QRS',tag:'bad',kind:'vf',mech:false,hr:0,sys:0,dia:0,spo2:0,rr:0,etco2:0,
+  info:[['ECG','Chaotic irregular baseline, no identifiable P, QRS or T waves. Coarse or fine.'],['Perfusion','No pulse, no output, unresponsive.'],['Action','CPR immediately, defibrillate as soon as pads are on, 2 minutes of CPR between shocks. Epinephrine 1 mg every 3–5 min, amiodarone 300 mg then 150 mg.'],['Examiner tip','Check leads and gain before calling fine VF asystole. Early defibrillation is the best predictor of survival.']]},
+ asys:{name:'Asystole',short:'Flat line',tag:'bad',kind:'asys',mech:false,hr:0,sys:0,dia:0,spo2:0,rr:0,etco2:0,
+  info:[['ECG','Flat line apart from baseline drift (and compression artefact during CPR).'],['Perfusion','No pulse, no output.'],['Action','Non-shockable. CPR, epinephrine 1 mg as soon as possible and every 3–5 min, search for reversible causes (Hs and Ts).'],['Examiner tip','Confirm in two leads with gain turned up. Never shock asystole.']]},
+ desat:{name:'Desaturation',short:'SpO₂ falling',tag:'warn',kind:'sinus',mech:true,hr:125,sys:150,dia:90,spo2:66,rr:30,etco2:26,
+  start:{hr:78,sys:124,dia:78,spo2:98,rr:16,etco2:38},tau:{spo2:26,hr:22,sys:22,dia:22,rr:18,etco2:20},
+  info:[['Monitor','SpO₂ drifts down, heart rate and respiratory rate climb, then BP rises. Pitch of the pulse beep falls with saturation.'],['Perfusion','Pulse present. Untreated hypoxia ends in bradycardia and hypoxic arrest.'],['Action','Check the patient before the probe: airway, breathing, circulation. High-flow oxygen 15 L/min, sit up, suction or airway manoeuvres, bag-mask if needed, find the cause.'],['Examiner tip','Trust the patient, not the number. Check pleth waveform quality, finger perfusion and nail polish before blaming the probe.']]}
+};
+const ORDER=['nsr','brady','svt','af','vt','pvt','vf','asys','desat'];
+
+/* ---------- state ---------- */
+const S={sc:'nsr',kind:'sinus',mech:true,cur:{hr:75,sys:120,dia:78,spo2:98,rr:14,etco2:38},tgt:{hr:75,sys:120,dia:78,spo2:98,rr:14,etco2:38},tau:{},
+  ev:{v:[],p:[],m:[],br:[]},nV:0,nP:0,nBr:0,nComp:0,hold:0,cpr:false,syncUntil:0,sound:false,hide:true,vfAmp:.95,lastRR:1,quiz:null,score:0,asked:0,prog:false,hypT:0,shockLabel:'',intub:false,respond:true};
+function resched(){const t=wall();S.ev.v=S.ev.v.filter(e=>e.t<=t);S.ev.p=S.ev.p.filter(e=>e.t<=t);S.nV=t+.25;S.nP=t+.1}
+function hold(sec){const t=wall();S.ev.v=S.ev.v.filter(e=>e.t<=t);S.ev.p=S.ev.p.filter(e=>e.t<=t);S.hold=t+sec}
+
+/* ---------- audio ---------- */
+let AC=null;
+function actx(){if(AC===null){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=false}}if(AC&&AC.state==='suspended'){try{AC.resume()}catch(e){}}return AC}
+function tone(f,d,when,vol,type){
+  if(!S.sound)return;const a=actx();if(!a)return;
+  try{const o=a.createOscillator(),gn=a.createGain();o.type=type||'sine';o.frequency.value=f;
+    const t0=a.currentTime+Math.max(0,when||0);gn.gain.setValueAtTime(.0001,t0);
+    gn.gain.linearRampToValueAtTime(vol||.07,t0+.006);gn.gain.exponentialRampToValueAtTime(.0001,t0+d);
+    o.connect(gn);gn.connect(a.destination);o.start(t0);o.stop(t0+d+.03)}catch(e){}
+}
+
+/* ---------- waveform models ---------- */
+function morph(){
+  switch(S.kind){
+    case'svt':return{w:.9,r:.85,tA:.12,tW:.8,st:.25,mech:S.mech};
+    case'af':return{w:1,r:1,tA:.22,tW:1,st:.05,mech:S.mech};
+    case'vt':return{w:3.6,r:1.05,tA:-.5,tW:1.6,st:0,mech:S.mech};
+    default:return{w:1,r:1,tA:.3,tW:1,st:0,mech:S.mech};
+  }
+}
+const beating=()=>['sinus','svt','af','vt'].includes(S.kind);
+function breathRate(){if(S.mech)return clamp(S.cur.rr,6,40);return S.cpr?10:0}
+function schedule(t){
+  const E=S.ev;
+  if(S.nV<S.hold)S.nV=S.hold;if(S.nP<S.hold)S.nP=S.hold;
+  if(beating()){
+    const hr=clamp(S.cur.hr,20,260),base=60/hr;
+    while(S.nV<t+1.2){
+      const m=morph(),e=Object.assign({t:S.nV},m);
+      let amp=1,rr=base*(1+(Math.random()-.5)*(S.kind==='sinus'?.03:.015));
+      if(S.kind==='af'){amp=clamp(.45+.7*S.lastRR/base,.4,1.1);rr=base*(.55+.9*Math.random())}
+      if(S.kind==='svt'||S.kind==='vt')amp=.85;
+      S.lastRR=rr;
+      if(m.mech){e.dia=S.cur.dia;e.sys=S.cur.dia+(S.cur.sys-S.cur.dia)*amp}
+      E.v.push(e);
+      if(S.kind==='sinus')E.p.push({t:S.nV-.16});
+      S.nV+=rr;
+    }
+  }else S.nV=t+.3;
+  if(S.cpr&&!S.mech){
+    if(S.nComp<t)S.nComp=t+.05;
+    while(S.nComp<t+1){if(S.nComp>S.hold)E.m.push({t:S.nComp,comp:true,sys:64,dia:9});S.nComp+=60/110}
+  }else S.nComp=t+.1;
+  const br=breathRate();
+  if(br>0){while(S.nBr<t+1.5){E.br.push({t:S.nBr,amp:Math.max(S.cur.etco2,1),Te:60/br*.55*(br<12?.8:1)});S.nBr+=60/br}}else S.nBr=t+.5;
+  for(const k in E)E[k]=E[k].filter(e=>e.t>t-3);
+}
+function qrst(e,x){
+  const w=e.w,r=e.r;
+  let y=r*g(x,.0125*w)-.12*r*g(x+.028*w,.010*w)-.18*r*g(x-.03*w,.011*w);
+  y+=e.tA*g(x-(.2+.045*w),.045*e.tW);
+  if(e.st)y-=e.st*g(x-(.11+.02*w),.05);
+  return y;
+}
+function vfAt(t){return .55*Math.sin(TAU*(4.6+.9*Math.sin(t*.7))*t)+.4*Math.sin(TAU*(6.4+.7*Math.sin(t*.43+1))*t+1.2)+.28*Math.sin(TAU*3.2*t+.4*Math.sin(t*1.3))}
+function ecgAt(t){
+  let y=.012*(Math.random()-.5)+.03*Math.sin(TAU*.2*t);
+  if(S.kind==='vf')y+=vfAt(t)*S.vfAmp;
+  else if(beating()){
+    for(const e of S.ev.v){const x=t-e.t;if(x>-.1&&x<.9)y+=qrst(e,x)}
+    for(const p of S.ev.p){const x=t-p.t;if(x>-.12&&x<.12)y+=.14*g(x,.022)}
+    if(S.kind==='af')y+=.05*Math.sin(TAU*6.4*t+Math.sin(t*2.1))+.035*Math.sin(TAU*8.6*t+1.7*Math.sin(t*1.3));
+  }
+  if(S.cpr&&!S.mech)y+=.5*Math.sin(TAU*110/60*t)+.18*Math.sin(TAU*220/60*t+1);
+  return y;
+}
+const pw=x=>{if(x<0)return 0;if(x<.09)return Math.sin(Math.PI/2*x/.09);return clamp(Math.exp(-(x-.09)/.32)+.1*g(x-.36,.035)-.06*g(x-.3,.02),0,1)};
+const mechList=()=>S.ev.v.filter(e=>e.mech).concat(S.ev.m);
+function artAt(t){
+  let v=0,last=null;
+  for(const e of mechList()){
+    const x=t-e.t-(e.comp?0:.1);
+    if(x>=-.2&&x<1.4)v=Math.max(v,e.dia+(e.sys-e.dia)*pw(x));
+    if(e.t<=t&&(!last||e.t>last.t))last=e;
+  }
+  if(last){const d=t-last.t;v=Math.max(v,last.dia*Math.exp(-Math.max(0,d-1.3)/1.2))}
+  return v;
+}
+function plethAt(t){
+  let v=0;const q=clamp((S.cur.spo2-40)/50,.45,1);
+  for(const e of mechList()){
+    const x=t-e.t-.2,a=clamp((e.sys-e.dia)/55,.05,1)*(e.comp?.3:1)*q;
+    if(x>=0&&x<1.4)v=Math.max(v,a*(x<.16?Math.sin(Math.PI/2*x/.16):Math.exp(-(x-.16)/.35)));
+  }
+  return v;
+}
+function coAt(t){
+  let v=0;
+  for(const e of S.ev.br){
+    const x=t-e.t;if(x<0||x>e.Te+.3)continue;
+    const amp=e.amp*((S.cpr&&!S.mech)?.6:1);
+    if(x<e.Te)v=Math.max(v,amp*(1-Math.exp(-x/.06))*(.9+.1*x/e.Te));else v=Math.max(v,amp*Math.max(0,1-(x-e.Te)/.12));
+  }
+  return v;
+}
+
+/* ---------- sweep renderer ---------- */
+const PPS=105,lanes=[],sw={x:0,t:0};
+function respAt(t){
+  let v=0;
+  for(const e of S.ev.br){const x=t-e.t;if(x>=0&&x<e.Te)v=Math.max(v,Math.sin(Math.PI*x/e.Te))}
+  return v;
+}
+const FN=[ecgAt,plethAt,artAt,respAt,coAt];
+const MAPY=[(v,h)=>h*.58-v*h*.34,(v,h)=>h*.88-v*h*.72,(v,h)=>h*.94-clamp(v,0,170)/170*h*.86,(v,h)=>h*.82-v*h*.62,(v,h)=>h*.92-clamp(v,0,60)/60*h*.8];
+function setupLanes(){
+  lanes.length=0;
+  const cs=getComputedStyle(document.documentElement),cols=['--ecg','--pleth','--art','--resp','--co2'].map(k=>cs.getPropertyValue(k).trim());
+  ['c0','c1','c2','c3','c4'].forEach((id,i)=>{
+    const c=$('#'+id),r=c.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+    c.width=Math.max(10,Math.round(r.width*dpr));c.height=Math.max(10,Math.round(r.height*dpr));
+    const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineJoin='round';
+    lanes.push({ctx,w:r.width,h:r.height,py:null,col:cols[i],lw:i===0?1.9:1.6});
+  });
+  sw.x=0;sw.t=0;
+}
+function sweep(){
+  if(!lanes.length)return;
+  const t=wall();if(!sw.t)sw.t=t-.02;
+  let dt=t-sw.t;if(dt>1){sw.t=t-.02;dt=.02}
+  const n=Math.floor(dt*PPS),syncOn=S.syncUntil>t;
+  for(let k=1;k<=n;k++){
+    const tt=sw.t+k/PPS;sw.x+=1;
+    const wrap=sw.x>=lanes[0].w;if(wrap)sw.x=0;
+    lanes.forEach((L,i)=>{
+      if(i===4&&!S.intub)return;
+      L.ctx.clearRect(sw.x,0,14,L.h);
+      const y=MAPY[i](FN[i](tt),L.h);
+      if(L.py!=null&&!wrap){L.ctx.strokeStyle=L.col;L.ctx.lineWidth=L.lw;L.ctx.beginPath();L.ctx.moveTo(sw.x-1,L.py);L.ctx.lineTo(sw.x,y);L.ctx.stroke()}
+      L.py=y;
+    });
+    if(syncOn&&S.ev.v.some(e=>e.t>tt-1/PPS&&e.t<=tt)){
+      const L=lanes[0],c=L.ctx;c.fillStyle='#fff';c.beginPath();c.moveTo(sw.x-4,3);c.lineTo(sw.x+4,3);c.lineTo(sw.x,11);c.closePath();c.fill();
+    }
+  }
+  sw.t+=n/PPS;
+}
+
+/* ---------- physiology smoothing ---------- */
+const TAUD={hr:4,sys:4,dia:4,spo2:3,rr:5,etco2:6};
+function physio(dtw){
+  const pulseless=!S.mech;
+  const tgt=Object.assign({},S.tgt);
+  if(pulseless){tgt.sys=S.cpr?66:0;tgt.dia=S.cpr?9:0;tgt.spo2=0;tgt.etco2=S.cpr?16:0}
+  for(const k in tgt){
+    let tau=(S.tau&&S.tau[k])||TAUD[k];if(pulseless&&(k==='sys'||k==='dia'))tau=1.2;if(pulseless&&k==='etco2')tau=4;
+    S.cur[k]=lerp(S.cur[k],tgt[k],1-Math.exp(-dtw/tau));
+  }
+  if(S.sc==='desat'&&S.prog&&S.cur.spo2<64){
+    S.hypT+=dtw;
+    if(S.hypT>8)S.tgt.hr=Math.max(28,S.tgt.hr-dtw*6);
+    if(S.hypT>8&&S.cur.hr<45&&S.tgt.hr<=28)S.tgt.sys=40,S.tgt.dia=20;
+    if(S.hypT>26){setSc('asys');note('Untreated hypoxia has progressed to bradycardia, then asystole.','err')}
+  }else S.hypT=0;
+}
+
+/* ---------- messages and scenario switching ---------- */
+function note(text,cls){
+  const m=$('#msg');m.className='msg '+(cls||'sys');
+  m.querySelector('small').textContent=cls==='err'?'Flag':cls==='resp'?'Response':'Scenario';
+  $('#msgText').textContent=text;
+}
+function flash(){const f=$('#flash');f.classList.add('on');setTimeout(()=>f.classList.remove('on'),90)}
+const quizHid=()=>!!(S.quiz&&!S.quiz.done);
+const hidden=()=>S.hide||quizHid();
+function setHide(v){S.hide=v;const c=$('#hideName');if(c)c.checked=v;renderInfo();renderGrid();updateUI()}
+function setIntub(v){
+  if(S.intub===v)return;S.intub=v;
+  $('#laneCO2').hidden=!v;$('#bCO2').hidden=!v;
+  if(v)setupLanes();
+}
+function setSc(id,quiet){
+  const d=SC[id];
+  S.sc=id;S.kind=d.kind;S.mech=d.mech;S.cpr=false;S.syncUntil=0;S.vfAmp=.95;S.shockLabel='';S.hypT=0;
+  S.tau=Object.assign({},d.tau||{});
+  S.tgt={hr:d.hr,sys:d.sys,dia:d.dia,spo2:d.spo2,rr:d.rr,etco2:d.etco2};
+  if(d.start)Object.assign(S.cur,d.start);else if(d.hr)S.cur.hr=d.hr;
+  S.hold=0;resched();syncSliders();renderInfo();renderGrid();updateUI();
+  if(!quiet)note(quizHid()?'Identify the rhythm, then check the numbers and the pulse.':d.name+'. '+d.info[2][1].split('. ')[0]+'.');
+}
+function renderGrid(){
+  const g2=$('#scGrid');g2.innerHTML='';
+  ORDER.forEach(id=>{
+    const d=SC[id],b=el('button','sc t-'+d.tag,'<b></b><span></span>');b.type='button';
+    b.firstChild.textContent=d.name.replace(' with pulse','');b.lastChild.textContent=d.short;
+    b.setAttribute('aria-pressed',String(!quizHid()&&S.sc===id));
+    b.addEventListener('click',()=>{S.quiz=null;S.prog=$('#prog')?$('#prog').checked:false;setIntub(false);setSc(id);renderQuiz()});
+    g2.appendChild(b);
+  });
+}
+function renderInfo(){
+  const c=$('#info'),d=SC[S.sc];
+  if(hidden()){
+    c.innerHTML='<h2>Description hidden</h2><p class="hint" style="margin-top:8px"></p>';
+    c.querySelector('p').textContent=quizHid()?'Quiz mode is on. Name the rhythm in the quiz panel, or press Reveal there.':'ECG, perfusion and action appear here once the examiner reveals the scenario.';
+    if(!quizHid()){const b=el('button','btn','Reveal scenario');b.type='button';b.style.marginTop='10px';b.addEventListener('click',()=>setHide(false));c.appendChild(b)}
+    return}
+  let h='<div class="infohead"><h2></h2><span class="pill '+({ok:'ok',warn:'mid',bad:'no'}[d.tag])+'">'+({ok:'Stable',warn:'Needs attention',bad:'Emergency'}[d.tag])+'</span></div><div class="tw"><table class="tbl kvt"><tbody>';
+  d.info.forEach(r=>{h+='<tr><td>'+r[0]+'</td><td></td></tr>'});
+  c.innerHTML=h+'</tbody></table></div>';
+  c.querySelector('h2').textContent=d.name;
+  c.querySelectorAll('tbody tr').forEach((tr,i)=>{tr.lastChild.textContent=d.info[i][1]});
+}
+
+/* ---------- interventions ---------- */
+const A={};
+const J=()=>+$('#energy').value;
+const perf=()=>S.mech;
+const off=what=>{if(S.respond)return false;note(what+'. Automatic response is off: change the rhythm and vitals yourself in Fine-tune.');return true};
+const shockOff=lbl=>{if(S.respond)return false;flash();S.shockLabel=lbl+J()+' J';note('Shock delivered ('+lbl.trim()+' '+J()+' J). Automatic response is off: change the rhythm and vitals yourself in Fine-tune.');return true};
+A.o2=()=>{
+  if(off('Oxygen given'))return;
+  if(S.sc==='desat'){
+    S.tau={spo2:6,hr:8,rr:8,sys:8,dia:8,etco2:8};S.tgt={hr:82,sys:122,dia:76,spo2:99,rr:16,etco2:38};S.hypT=0;syncSliders();
+    note('Oxygen 15 L/min by non-rebreather: SpO₂ climbs over 20–30 s, heart rate and respiratory rate settle. Now find the cause.','resp');
+  }else if(!perf())note('Oxygen is delivered with ventilations during CPR.','resp');
+  else note('SpO₂ is already adequate. Oxygen is only needed below about 90–94 %.','resp');
+};
+A.adeno=()=>{
+  if(off('Adenosine given'))return;
+  if(!perf()){note('Not indicated in cardiac arrest.','err');return}
+  if(S.sc==='svt'){
+    hold(3.4);note('Adenosine 6 mg rapid push with flush: a few seconds of asystole is expected and the patient feels chest tightness.','resp');
+    setTimeout(()=>{if(S.sc==='svt'){setSc('nsr',true);note('Converted to sinus rhythm. Adenosine terminated the re-entry circuit.','resp')}},3400);
+  }else if(S.sc==='af'){
+    hold(3);note('Brief slowing unmasks the fibrillatory baseline, then AF resumes. Adenosine does not treat AF.','resp');
+  }else if(S.sc==='vt')note('No effect. Adenosine does not terminate VT, and a wide-complex tachycardia should not be treated as SVT.','err');
+  else{hold(3);note('Transient pause, then the rhythm resumes. Adenosine is not indicated here and can worsen block.','err')}
+};
+A.atropine=()=>{
+  if(off('Atropine given'))return;
+  if(!perf()){note('Atropine is no longer recommended in asystole or PEA.','err');return}
+  if(S.sc==='brady'){
+    S.tau={hr:8,sys:8,dia:8};S.tgt.hr=66;S.tgt.sys=108;S.tgt.dia=64;syncSliders();
+    note('Atropine 1 mg: heart rate rises towards 66/min and BP improves within about 20 s (sinus node responds, unlike a wide-QRS block).','resp');
+  }else note('Not indicated: atropine would only add to the tachycardia or does nothing useful.','err');
+};
+A.rate=()=>{
+  if(off('Rate control given'))return;
+  if(S.sc==='af'){S.tau={hr:14};S.tgt.hr=88;syncSliders();note('Diltiazem 15 mg IV: ventricular rate falls towards 90/min over the next minute. Watch BP.','resp')}
+  else if(S.sc==='svt')note('Possible after adenosine fails, but adenosine or cardioversion comes first.','err');
+  else if(S.sc==='vt')note('Do not give rate-control agents for a wide-complex tachycardia: risk of hypotension and collapse.','err');
+  else if(S.sc==='brady')note('Contraindicated: it would deepen the bradycardia.','err');
+  else note('Not indicated.','err');
+};
+A.amio=()=>{
+  if(off('Amiodarone given'))return;
+  if(S.sc==='vt'){S.tau={hr:15};S.tgt.hr=140;syncSliders();note('Amiodarone 150 mg over 10 min: the rate slows to about 140/min but VT persists. Cardiovert if he becomes unstable.','resp')}
+  else if(S.sc==='af'){S.tau={hr:15};S.tgt.hr=105;syncSliders();note('Rate slows a little. Amiodarone is second line for AF rate control.','resp')}
+  else if(S.sc==='pvt'||S.sc==='vf')note('Given. In arrest it follows the 3rd shock (300 mg, then 150 mg). No immediate change on the monitor.','resp');
+  else note('Not indicated for this rhythm.','err');
+};
+A.cardio=()=>{
+  if(shockOff('SYNC · '))return;
+  if(!perf()){note('Synchronised mode cannot find an R wave in a pulseless rhythm. Use defibrillation.','err');return}
+  if(['nsr','brady','desat'].includes(S.sc)){note('Not indicated: this rhythm needs no shock.','err');return}
+  const E=J();S.syncUntil=wall()+1.5;note('Synchronise ON: markers sit on each R wave. Charging '+E+' J… everybody clear.');
+  setTimeout(()=>{
+    flash();hold(1.1);S.shockLabel='SYNC · '+E+' J';
+    const need={svt:50,vt:100,af:120}[S.sc];
+    if(E>=need)setTimeout(()=>{setSc('nsr',true);note('Converted to sinus rhythm after '+E+' J synchronised.','resp')},1100);
+    else setTimeout(()=>note('No conversion at '+E+' J. Increase the energy ('+({svt:'50–100 J',vt:'100 J',af:'120–200 J'}[S.sc])+') and repeat.','err'),1100);
+  },800);
+};
+A.defib=()=>{
+  const E=J();
+  if(shockOff('SHOCK · '))return;
+  if(S.sc==='asys'){note('Asystole is non-shockable. Continue CPR and give epinephrine.','err');return}
+  if(perf()){
+    flash();hold(1.2);S.shockLabel='SHOCK · '+E+' J';
+    note('Unsynchronised shock into a perfusing rhythm lands on a T wave and triggers VF. Use synchronised cardioversion.','err');
+    setTimeout(()=>setSc('vf',true),1200);return;
+  }
+  flash();hold(1.3);S.shockLabel='SHOCK · '+E+' J';S.cpr=S.cpr;
+  if(E<120){note('Energy under 120 J is below the biphasic range: rhythm persists.','err');return}
+  if($('#succeed').checked){
+    setTimeout(()=>{setSc('nsr',true);note('Organised rhythm with a pulse: ROSC. BP and SpO₂ recover over the next seconds. Now post-arrest care.','resp')},1400);
+  }else{S.vfAmp=Math.max(.4,S.vfAmp*.8);setTimeout(()=>note('Rhythm persists after the shock. Resume CPR at once, shock again after 2 minutes.','resp'),1400)}
+};
+A.cpr=()=>{
+  if(perf()){note('A pulse is present: chest compressions are not indicated.','err');return}
+  S.cpr=!S.cpr;note(S.cpr?'CPR started: compression waveform about 66/9 mmHg, EtCO₂ rising towards 16.':'CPR paused. Perfusion and EtCO₂ fall within seconds.',S.cpr?'resp':'err');updateUI();
+};
+A.restart=()=>{setIntub(false);setSc(S.sc)};
+A.intub=()=>{
+  if(S.intub){note('Already intubated. Capnography is on the monitor.','err');return}
+  setIntub(true);
+  note(perf()?'Endotracheal tube placed. Waveform capnography is now on the monitor: a sustained trace confirms tube position.':'Endotracheal tube placed. Waveform capnography confirms position and tracks compression quality during CPR (aim above 10–20 mmHg). A sudden rise suggests ROSC.','resp');
+};
+
+function buildActions(){
+  const c=$('#act');
+  const mk=(l,d,fn,cls)=>{const b=el('button','btn'+(cls?' '+cls:''),l+(d?'<span class="d">'+d+'</span>':''));b.type='button';b.addEventListener('click',fn);return b};
+  c.appendChild(el('div','sub','Airway and drugs'));
+  const r1=el('div','row');
+  [['Intubate','ETT + capnography',A.intub],['Oxygen','15 L/min NRM',A.o2],['Adenosine','6 mg rapid IV',A.adeno],['Atropine','1 mg IV',A.atropine],['Rate control','diltiazem 15 mg IV',A.rate],['Amiodarone','150 mg IV',A.amio]].forEach(a=>r1.appendChild(mk(a[0],a[1],a[2])));
+  c.appendChild(r1);
+  c.appendChild(el('div','sub','Shock'));
+  const df=el('div','defib');
+  df.innerHTML='<div class="scr"><em>BIPHASIC</em><b id="dJ">100 J</b><em>PADS ON</em></div>';
+  const en=el('select'),lb=el('label',null,'Energy ');en.id='energy';en.setAttribute('aria-label','Energy');
+  [50,100,120,150,200].forEach(j=>{const o=el('option',null,j+' J');o.value=j;if(j===100)o.selected=true;en.appendChild(o)});
+  en.addEventListener('change',()=>{$('#dJ').textContent=en.value+' J'});
+  lb.appendChild(en);df.appendChild(lb);
+  const r2=el('div','row');r2.append(mk('Synchronised cardioversion','sync on R wave',A.cardio,'pri'),mk('Defibrillate','unsynchronised',A.defib,'dng'));
+  df.appendChild(r2);c.appendChild(df);
+  c.appendChild(el('div','sub','Compressions'));
+  const cb=mk('Start CPR','100–120/min',A.cpr,'cprbtn');cb.id='btnCpr';
+  c.appendChild(cb);
+}
+function buildExaminer(){
+  const c=$('#exam');
+  c.appendChild(el('div','sub','Examiner options'));
+  const o=el('div','opts','<label class="sw"><input type="checkbox" id="respond" checked> Patient responds to interventions</label><label class="sw"><input type="checkbox" id="hideName" checked> Hide scenario from examinee</label><label class="sw"><input type="checkbox" id="succeed" checked> Defibrillation succeeds</label><label class="sw"><input type="checkbox" id="prog"> Let untreated desaturation progress to arrest</label>');
+  o.querySelector('#hideName').addEventListener('change',e=>setHide(e.target.checked));
+  o.querySelector('#respond').addEventListener('change',e=>{S.respond=e.target.checked;note(S.respond?'Automatic response ON: drugs, oxygen and shocks change the monitor.':'Automatic response OFF: drugs, oxygen and shocks are logged but do not change the monitor. Intubation and CPR still act.')});
+  o.querySelector('#prog').addEventListener('change',e=>{S.prog=e.target.checked});
+  c.appendChild(o);
+  const rs=el('button','btn','Restart scenario<span class="d">reset vitals, rhythm and airway</span>');rs.type='button';rs.addEventListener('click',A.restart);
+  const r=el('div','row');r.appendChild(rs);c.appendChild(r);
+}
+
+/* ---------- sliders ---------- */
+const SL=[['hr','Heart rate',30,220,1,''],['spo2','SpO₂',50,100,1,' %'],['sys','Systolic',40,220,1,''],['rr','Resp rate',6,40,1,''],['etco2','EtCO₂',0,60,1,'']];
+function buildSliders(){
+  const c=$('#tune');
+  SL.forEach(s=>{
+    const r=el('div','slr',''),lab=el('label',null,s[1]),inp=el('input'),out=el('output');
+    inp.type='range';inp.min=s[2];inp.max=s[3];inp.step=s[4];inp.id='sl_'+s[0];lab.htmlFor=inp.id;out.id='so_'+s[0];
+    inp.addEventListener('input',()=>{
+      const v=+inp.value;out.textContent=v+s[5];if(S.tau)delete S.tau[s[0]];
+      if(s[0]==='hr'){S.tgt.hr=v;S.cur.hr=v}
+      else if(s[0]==='sys'){S.tgt.sys=v;S.tgt.dia=Math.round(v*.62);delete S.tau.dia}
+      else S.tgt[s[0]]=v;
+      if(s[0]==='spo2')S.tau.spo2=2;
+    });
+    r.append(lab,inp,out);c.appendChild(r);
+  });
+  c.appendChild(el('p','hint','Sliders adjust the live vitals. They switch off for values that make no sense in the current rhythm, such as heart rate in VF.'));
+}
+function syncSliders(){
+  const dis={hr:S.kind==='vf'||S.kind==='asys',spo2:!S.mech,sys:!S.mech,rr:!S.mech,etco2:!S.mech};
+  SL.forEach(s=>{
+    const inp=$('#sl_'+s[0]);if(!inp)return;
+    const v=s[0]==='hr'?S.cur.hr:S.tgt[s[0]];
+    inp.value=Math.round(v||0);$('#so_'+s[0]).textContent=Math.round(inp.value)+s[5];inp.disabled=dis[s[0]];
+  });
+}
+
+/* ---------- quiz ---------- */
+function renderQuiz(){
+  const c=$('#quiz');c.innerHTML='<h3>Name that rhythm</h3>';
+  const q=S.quiz,r=el('div','qrow');
+  const start=el('button','btn pri','Random rhythm');start.type='button';
+  start.addEventListener('click',()=>{
+    const pool=ORDER.filter(i=>i!==(q?q.id:S.sc));const id=pool[Math.floor(Math.random()*pool.length)];
+    S.quiz={id,done:false,tried:false};setIntub(false);setSc(id,true);renderQuiz();note('Identify the rhythm. Look at the QRS width, regularity, P waves and the pulse waveform.');
+  });
+  r.appendChild(start);c.appendChild(r);
+  if(q&&!q.done){
+    const r2=el('div','qrow'),sel=el('select');sel.id='qSel';sel.setAttribute('aria-label','Your answer');
+    ORDER.forEach(i=>{const o=el('option',null,'');o.textContent=SC[i].name;o.value=i;sel.appendChild(o)});
+    const ck=el('button','btn','Check answer');ck.type='button';
+    ck.addEventListener('click',()=>{
+      const ok=sel.value===q.id;
+      if(!q.tried){q.tried=true;S.asked++;if(ok)S.score++}
+      if(ok){q.done=true;setHide(false);renderQuiz();note('Correct: '+SC[q.id].name+'.','resp')}
+      else{renderQuiz();note('Not this one. Compare QRS width, rate, regularity and whether the arterial line pulses.','err')}
+    });
+    const rv=el('button','btn','Reveal');rv.type='button';
+    rv.addEventListener('click',()=>{if(!q.tried){q.tried=true;S.asked++}q.done=true;setHide(false);renderQuiz();note('It was '+SC[q.id].name+'.')});
+    r2.append(sel,ck,rv);c.appendChild(r2);
+  }
+  c.appendChild(el('div','scoreb',S.score+' / '+S.asked+' <span class="hint" style="font:400 12.5px var(--body)">correct</span>'));
+}
+
+/* ---------- live UI ---------- */
+function alarmState(){
+  const c=S.cur;
+  if(!S.mech)return{txt:'CRITICAL ALARM',lvl:2};
+  if(c.spo2<85)return{txt:'SpO₂ LOW',lvl:2};
+  if(c.spo2<90)return{txt:'SpO₂ LOW',lvl:1};
+  if(c.hr>150)return{txt:'HR HIGH',lvl:1};
+  if(c.hr<50)return{txt:'HR LOW',lvl:1};
+  if(c.sys<90)return{txt:'BP LOW',lvl:1};
+  return{lvl:0};
+}
+function updateUI(){
+  const c=S.cur,t=wall(),pulseless=!S.mech;
+  let hr;if(S.kind==='vf')hr='---';else if(S.kind==='asys')hr='0';else if(t<S.hold)hr='--';else hr=Math.round(c.hr);
+  $('#nHR').textContent=hr;
+  if(c.sys>12){const s=Math.round(c.sys),d=Math.round(c.dia);$('#nART').textContent=s+'/'+d;$('#nMAP').textContent='MAP '+Math.round((s+2*d)/3)}else{$('#nART').textContent='--/--';$('#nMAP').textContent='MAP --'}
+  $('#nSPO').textContent=pulseless?'--':Math.round(c.spo2);
+  $('#nCO2').textContent=c.etco2>1?Math.round(c.etco2):'--';
+  const br=breathRate();$('#nRR').textContent=br>0?Math.round(br):'--';
+  const lim=(id,on)=>$(id).classList.toggle('lim',!!on);
+  lim('#nHR',!pulseless&&(c.hr>150||c.hr<50));lim('#nSPO',!pulseless&&c.spo2<90);lim('#nART',c.sys>12&&(c.sys<90||c.sys>180));lim('#nCO2',c.etco2>1&&(c.etco2<25||c.etco2>50)&&S.mech);
+  $('#rhLabel').textContent=hidden()?'':SC[S.sc].name.toUpperCase();
+  const a=alarmState(),al=$('#alarm');
+  if(a.lvl){al.textContent=a.txt;al.className='alarm on'+(a.lvl===1?' amber':'')}else{al.textContent='';al.className='alarm'}
+  $('#shockInfo').textContent=S.shockLabel;
+  const cb=$('#btnCpr');if(cb){cb.firstChild.nodeValue=S.cpr?'Pause CPR':'Start CPR';cb.classList.toggle('on',S.cpr)}
+}
+let beepT=wall();
+function beeps(t){
+  if(S.sound&&beating()){
+    for(const e of S.ev.v){if(e.t>beepT&&e.t<=t&&t-e.t<.2)tone(e.mech?440+(clamp(S.cur.spo2,60,100)-70)*18:760,.07,0,.07)}
+  }
+  beepT=t;
+}
+let alarmNext=0;
+function alarmSound(t){
+  if(!S.sound||t<alarmNext)return;const a=alarmState();
+  if(a.lvl===2){tone(880,.16,0,.07,'square');tone(660,.16,.2,.07,'square');alarmNext=t+1.3}
+  else if(a.lvl===1){tone(740,.2,0,.05,'square');alarmNext=t+3}
+}
+
+/* ---------- boot ---------- */
+function boot(){
+  buildActions();buildExaminer();buildSliders();setupLanes();renderGrid();renderQuiz();renderInfo();syncSliders();
+    $('#btnSound').addEventListener('click',e=>{S.sound=!S.sound;if(S.sound)actx();e.target.textContent=S.sound?'Sound on':'Sound off';e.target.setAttribute('aria-pressed',String(S.sound))});
+  let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(setupLanes,150)});
+  let last=wall(),lastUI=0;
+  function frame(){
+    const t=wall(),dtw=Math.min(.25,t-last);last=t;
+    physio(dtw);schedule(t);sweep();beeps(t);alarmSound(t);
+    if(t-lastUI>.2){lastUI=t;updateUI()}
+    requestAnimationFrame(frame);
+  }
+  resched();updateUI();requestAnimationFrame(frame);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+</script>
+
+</body></html>
